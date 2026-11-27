@@ -13,6 +13,7 @@ from security import hash_password, verify_password
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(dotenv_path=BASE_DIR / ".env")
 
+DATABASE_URL = os.getenv("DATABASE_URL")
 DB_NAME = os.getenv("DB_NAME", "fraudshield_ai")
 DB_USER = os.getenv("DB_USER", "postgres")
 DB_HOST = os.getenv("DB_HOST", "localhost")
@@ -21,6 +22,13 @@ DB_PASSWORD = os.getenv("DB_PASSWORD")
 
 
 def get_db_connection():
+    if DATABASE_URL:
+        return psycopg.connect(
+            DATABASE_URL,
+            sslmode="require",
+            connect_timeout=10
+        )
+
     if not DB_PASSWORD:
         raise RuntimeError("DB_PASSWORD is not set")
 
