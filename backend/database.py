@@ -419,7 +419,7 @@ def get_average_risk(user_id: int, is_admin: bool):
                     (user_id,)
                 )
 
-            return round(float(cursor.fetchone()[0]), 2)
+            return round(float(cursor.fetchone()[0]), 4)
 
     finally:
         connection.close()
