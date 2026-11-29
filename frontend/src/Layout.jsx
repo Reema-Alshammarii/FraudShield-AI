@@ -17,6 +17,7 @@ const NAV = [
 export default function Layout() {
   const { user, logout, theme, setTheme, lang, setLang, t } = useApp()
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   const [openAlerts, setOpenAlerts] = useState(0)
   const loc = useLocation()
 
@@ -31,7 +32,7 @@ export default function Layout() {
   }, [loc.pathname])
 
   return (
-    <div className="shell">
+    <div className={`shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <aside className={`side ${open ? 'open' : ''}`}>
         <div className="brand">
   <ShieldCheck size={26} />
@@ -53,7 +54,19 @@ export default function Layout() {
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <div className="main">
         <header className="top">
-          <button className="icon menu" onClick={() => setOpen(true)} aria-label={t('Menu')}><Menu size={20} /></button>
+          <button
+  className="icon menu"
+  onClick={() => {
+    if (window.matchMedia('(max-width: 820px)').matches) {
+      setOpen((prev) => !prev)
+    } else {
+      setCollapsed((prev) => !prev)
+    }
+  }}
+  aria-label={t('Menu')}
+>
+  <Menu size={20} />
+</button>
           <div className="spacer" />
           <button className="icon" onClick={() => setLang(lang === 'en' ? 'ar' : 'en')} title={t('Language')} aria-label={t('Language')}>
             <Languages size={18} /> <small>{lang === 'en' ? 'ع' : 'EN'}</small>
