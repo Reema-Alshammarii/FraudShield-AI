@@ -191,4 +191,48 @@ Unknown: 'غير معروف',
 '42-48h': '\u206642–48\u2069 ساعة',
 
 'Invalid input. Please check the entered data.': 'المدخلات غير صالحة. يرجى التحقق من البيانات المدخلة.',
+
+'ACCOUNT RECOVERY': 'استعادة الحساب',
+
+'Forgot password?': 'نسيت كلمة المرور؟',
+
+'Reset password': 'إعادة تعيين كلمة المرور',
+
+'Enter your email address to request a password reset link.': 'أدخل بريدك الإلكتروني لطلب رابط إعادة تعيين كلمة المرور.',
+
+'Enter a valid email address.': 'يرجى إدخال بريد إلكتروني صحيح.',
+
+'Send reset link': 'إرسال رابط الاستعادة',
+
+'Check your email': 'تحقق من بريدك الإلكتروني',
+
+'If an account exists with this email, a password reset link will be sent.': 'إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فسيتم إرسال رابط إعادة تعيين كلمة المرور.',
+
+'The reset link is valid for 15 minutes.': 'رابط إعادة تعيين كلمة المرور صالح لمدة 15 دقيقة.',
+
+'Please check your spam folder if needed.': 'يرجى التحقق من مجلد البريد غير المرغوب فيه عند الحاجة.',
+
+'Back to sign in': 'العودة إلى تسجيل الدخول',
+
+'Create a new secure password for your account.': 'أنشئ كلمة مرور جديدة وآمنة لحسابك.',
+
+'Request a new reset link': 'طلب رابط استعادة جديد',
+
+'Password reset successfully': 'تمت إعادة تعيين كلمة المرور بنجاح',
+
+'Invalid or expired password reset token': 'رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية.',
+
+'Passwords do not match': 'كلمتا المرور غير متطابقتين',
+
+'Password must contain an uppercase letter, a lowercase letter, a number, and a special character': 'يجب أن تحتوي كلمة المرور على حرف إنجليزي كبير وحرف صغير ورقم ورمز خاص.',
+
+'Too many requests. Please try again later.': 'عدد الطلبات كبير جدًا. يرجى المحاولة مرة أخرى لاحقًا.',
+
+'Password reset service unavailable': 'خدمة استعادة كلمة المرور غير متاحة حاليًا.',
+
+'Please wait...': 'يرجى الانتظار...',
+
+'Password changed successfully. Please sign in again.': 'تم تغيير كلمة المرور بنجاح. يرجى تسجيل الدخول مرة أخرى.',
+
+'Password has changed. Please sign in again.': 'تم تغيير كلمة المرور. يرجى تسجيل الدخول مرة أخرى.',
 }

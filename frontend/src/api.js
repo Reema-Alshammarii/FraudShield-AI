@@ -1,11 +1,20 @@
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+
 async function http(path, { method = 'GET', body } = {}) {
   const token = localStorage.getItem('token')
+
+  const publicPaths = [
+    '/auth/login',
+    '/auth/register',
+    '/forgot-password',
+    '/reset-password',
+  ]
+
   const headers = {
     'Content-Type': 'application/json',
   }
 
-  if (token) {
+  if (token && !publicPaths.includes(path)) {
     headers.Authorization = `Bearer ${token}`
   }
 
@@ -21,7 +30,7 @@ async function http(path, { method = 'GET', body } = {}) {
     throw new Error('Unable to connect to the server. Please try again.')
   }
 
-  if (res.status === 401 && path !== '/auth/login' && path !== '/auth/register') {
+  if (res.status === 401 && !publicPaths.includes(path)) {
     window.dispatchEvent(new Event('unauthorized'))
   }
 
@@ -33,8 +42,8 @@ async function http(path, { method = 'GET', body } = {}) {
     if (typeof error.detail === 'string') {
       message = error.detail
     } else if (Array.isArray(error.detail)) {
-  message = 'Invalid input. Please check the entered data.'
-}
+      message = 'Invalid input. Please check the entered data.'
+    }
 
     throw new Error(message)
   }
@@ -55,6 +64,18 @@ const real = {
 
   register: (body) =>
     http('/auth/register', {
+      method: 'POST',
+      body,
+    }),
+
+  forgotPassword: (body) =>
+    http('/forgot-password', {
+      method: 'POST',
+      body,
+    }),
+
+  resetPassword: (body) =>
+    http('/reset-password', {
       method: 'POST',
       body,
     }),

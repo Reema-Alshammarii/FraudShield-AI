@@ -1,10 +1,11 @@
+
 # FraudShield AI
 
 ## Project Overview
 
 FraudShield AI is an intelligent financial fraud detection system that uses machine learning to identify potentially fraudulent financial transactions.
 
-The system integrates a trained machine learning model, a secure backend API, a PostgreSQL database, and an interactive web interface to support financial transaction analysis, fraud monitoring, risk assessment, and report generation.
+The system integrates a trained machine learning model, a secure backend API, a PostgreSQL database, an email service, and an interactive web interface to support financial transaction analysis, fraud monitoring, risk assessment, and report generation.
 
 ## Project Objectives
 
@@ -14,6 +15,7 @@ The system integrates a trained machine learning model, a secure backend API, a 
 - Generate fraud alerts and analytical reports.
 - Provide secure authentication and role-based access control.
 - Present financial fraud statistics through an interactive dashboard.
+- Provide secure account recovery and password management.
 
 ## System Features
 
@@ -29,8 +31,16 @@ The system integrates a trained machine learning model, a secure backend API, a 
 - CSV export and report printing.
 - Administrator user management.
 - Password management.
+- Email-based password recovery.
+- Secure password reset links.
+- Password reset token expiration.
+- Single-use password reset tokens.
+- Previous reset token invalidation.
+- Password recovery rate limiting.
+- Session invalidation after password changes.
 - Arabic and English language support.
 - Light and dark themes.
+- Responsive user interface.
 - Session verification and invalid token handling.
 - Real dataset samples for transaction analysis.
 
@@ -41,22 +51,31 @@ The system integrates a trained machine learning model, a secure backend API, a 
 | Frontend | React, Vite, JavaScript, CSS |
 | Backend | Python, FastAPI |
 | Database | PostgreSQL |
+| Cloud Database | Neon |
 | Machine Learning | Random Forest |
 | Data Processing | Pandas, NumPy |
 | Model Serialization | Joblib |
 | Authentication | JWT |
 | Password Hashing | Argon2 |
+| Reset Token Hashing | SHA-256 |
+| Rate Limit Identifier Hashing | HMAC-SHA256 |
 | Database Connectivity | Psycopg |
+| Email Service | Brevo |
 | API Documentation | Swagger UI |
+| Version Control | Git |
+| Source Code Repository | GitHub |
+| Backend Deployment Platform | Render |
+| Frontend Deployment Platform | Vercel |
 
 ## System Architecture
 
-The system consists of four integrated components:
+The system consists of five integrated components:
 
 1. Frontend: Provides the user interface and communicates with the backend through REST API requests.
-2. Backend: Handles authentication, authorization, business logic, database operations, and machine learning integration.
+2. Backend: Handles authentication, authorization, business logic, database operations, account recovery, and machine learning integration.
 3. Machine Learning Model: Analyzes transaction features and generates fraud predictions and risk probabilities.
-4. Database: Stores users, transactions, prediction results, fraud alerts, and reports.
+4. Database: Stores users, transactions, prediction results, fraud alerts, reports, password reset tokens, and rate limit records.
+5. Email Service: Delivers password recovery emails containing secure password reset links.
 
 ### Data Flow
 
@@ -65,6 +84,10 @@ User Interface → FastAPI Backend → Machine Learning Model
 FastAPI Backend ↔ PostgreSQL Database
 
 FastAPI Backend → Prediction Results → User Interface
+
+FastAPI Backend → Brevo Email API → User Email
+
+User Email → Password Reset Page → FastAPI Backend → PostgreSQL Database
 
 ## Project Structure
 
@@ -79,15 +102,29 @@ FraudShield-AI/
 │   │   ├── README.md
 │   │   └── requirements.txt
 │   ├── test_data/
+│   │   └── fraud_sample.json
 │   ├── .env.example
 │   ├── database_schema.sql
 │   ├── database.py
+│   ├── email_service.py
 │   ├── main.py
 │   ├── requirements.txt
 │   └── security.py
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/
+│   │   │   ├── Alerts.jsx
+│   │   │   ├── Analyze.jsx
+│   │   │   ├── Dashboard.jsx
+│   │   │   ├── ForgotPassword.jsx
+│   │   │   ├── Landing.jsx
+│   │   │   ├── Login.jsx
+│   │   │   ├── PasswordRecoveryLayout.jsx
+│   │   │   ├── Reports.jsx
+│   │   │   ├── ResetPassword.jsx
+│   │   │   ├── Settings.jsx
+│   │   │   ├── Transactions.jsx
+│   │   │   └── Users.jsx
 │   │   ├── api.js
 │   │   ├── App.jsx
 │   │   ├── components.jsx
@@ -103,7 +140,9 @@ FraudShield-AI/
 │   ├── package-lock.json
 │   ├── prepare_data.py
 │   ├── verify_samples.py
+│   ├── vercel.json
 │   └── vite.config.js
+├── .gitattributes
 ├── .gitignore
 └── README.md
 ```
@@ -117,25 +156,29 @@ The system uses a trained Random Forest classification model to detect fraudulen
 The model was developed using the Credit Card Fraud Detection dataset available on Kaggle.
 
 Dataset source:
+
 https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud
 
 The original creditcard.csv dataset is not included in the GitHub repository due to its large file size.
 
 To regenerate or verify the frontend transaction samples, download the dataset from Kaggle and place the creditcard.csv file inside the frontend directory.
 
-The trained machine learning model and generated transaction samples are already included. Downloading the original dataset is not required to run the application or perform transaction predictions.
+The trained machine learning model and generated transaction samples are included in the project. Downloading the original dataset is not required to run the application or perform transaction predictions.
 
 ### Dataset License and Attribution
 
 The original Credit Card Fraud Detection dataset was provided by the Machine Learning Group at the Université Libre de Bruxelles (ULB).
 
 Dataset source:
+
 https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud
 
 Database license: Open Database License (ODbL) v1.0
+
 https://opendatacommons.org/licenses/odbl/1-0/
 
 Contents license: Database Contents License (DbCL) v1.0
+
 https://opendatacommons.org/licenses/dbcl/1-0/
 
 The included transaction samples and trained machine learning model are based on this dataset.
@@ -148,6 +191,7 @@ The included transaction samples and trained machine learning model are based on
 - Class imbalance handling: RandomUnderSampler and SMOTE applied to training data only.
 - Number of input features: 30.
 - Model format: Joblib.
+- Approximate model file size: 1.78 MiB.
 
 ### Input Features
 
@@ -175,15 +219,19 @@ The model is integrated directly into the backend. Transaction predictions are g
 
 The system uses PostgreSQL to manage persistent application data.
 
+Neon provides the cloud-hosted PostgreSQL database. The backend also supports a local PostgreSQL connection through environment configuration.
+
 ### Database Tables
 
 | Table | Description |
 |---|---|
-| users | Stores user accounts, password hashes, and roles. |
+| users | Stores user accounts, password hashes, roles, and token versions. |
 | transactions | Stores financial transactions and transaction features. |
 | fraud_results | Stores fraud classifications and risk scores. |
 | alerts | Stores fraud alerts and their status. |
 | reports | Stores generated analytical reports. |
+| password_reset_tokens | Stores hashed password reset tokens, expiration times, and usage status. |
+| password_reset_rate_limits | Stores persistent password recovery request limits. |
 
 ### Database Relationships
 
@@ -191,22 +239,38 @@ The system uses PostgreSQL to manage persistent application data.
 - Transactions are associated with fraud prediction results.
 - Fraud prediction results are associated with alerts.
 - Users are associated with generated reports.
+- Users are associated with password reset tokens.
 
-The database schema includes primary keys, foreign keys, unique email constraints, sequences, and report scope constraints.
+The database schema includes primary keys, foreign keys, unique email constraints, sequences, report scope constraints, token expiration constraints, and rate limit constraints.
 
 ## Installation Requirements
 
-The following software is required:
-
 - Python 3.12.
-- PostgreSQL 17 with a compatible, updated psql client.
 - Node.js and npm compatible with the frontend dependencies.
+- A PostgreSQL database hosted locally or through Neon.
+- PostgreSQL 17 with a compatible, updated psql client for local schema restoration.
+- A Brevo account with a verified sender and transactional email API key for password recovery.
+- Git.
 - Visual Studio Code or another code editor.
 - A modern web browser.
 
-The following setup instructions are intended for Windows PowerShell.
+The following local setup instructions are intended for Windows PowerShell.
 
 ## Database Setup
+
+### Option 1: Neon Cloud PostgreSQL
+
+Create a PostgreSQL database using Neon.
+
+Initialize an empty database using the provided database_schema.sql file and a compatible PostgreSQL client.
+
+Configure the backend DATABASE_URL environment variable using the database connection string provided by Neon.
+
+The backend uses an SSL-enabled database connection when DATABASE_URL is configured.
+
+Do not expose the database connection string publicly.
+
+### Option 2: Local PostgreSQL
 
 Create a new PostgreSQL database named:
 
@@ -226,7 +290,7 @@ The schema file contains the database structure without existing user accounts o
 
 Use an empty database when restoring the schema. Do not restore it over an existing application database.
 
-Configure the database time zone using PostgreSQL:
+The database time zone may be configured using PostgreSQL:
 
 ```sql
 ALTER DATABASE fraudshield_ai SET timezone TO 'Asia/Riyadh';
@@ -283,21 +347,27 @@ python -c "import secrets; print(secrets.token_hex(32))"
 Configure the backend .env file:
 
 ```env
+DATABASE_URL=
+DB_NAME=fraudshield_ai
+DB_USER=postgres
+DB_HOST=localhost
+DB_PORT=5432
 DB_PASSWORD=your_postgresql_password
 JWT_SECRET_KEY=your_generated_secret_key
-DB_NAME=fraudshield_ai
+FRONTEND_URL=
+BREVO_API_KEY=your_brevo_api_key
+BREVO_SENDER_EMAIL=your_verified_email
+BREVO_SENDER_NAME=FraudShield AI
+PASSWORD_RESET_URL=http://localhost:5173/reset-password
 ```
 
-Replace the placeholder values with the actual PostgreSQL password and the generated JWT secret.
+Replace the placeholder values with the appropriate configuration values.
 
-The default database connection uses:
+For Neon, configure DATABASE_URL with the cloud database connection string.
 
-| Setting | Default Value |
-|---|---|
-| Database Host | localhost |
-| Database Port | 5432 |
-| Database User | postgres |
-| Database Name | fraudshield_ai as configured in .env |
+For local PostgreSQL, leave DATABASE_URL empty and configure the local database credentials.
+
+Configure the Brevo API key and verified sender email to enable password recovery.
 
 Never publish or share the actual backend .env file.
 
@@ -365,6 +435,85 @@ http://localhost:5173
 
 Both the backend and frontend servers must be running for the application to operate correctly.
 
+Localhost password reset links must be opened on the device running the frontend development server.
+
+## Email Service Configuration
+
+The system uses the Brevo Transactional Email API to deliver password recovery emails.
+
+To configure the email service:
+
+1. Create a Brevo account.
+2. Configure and verify a sender email address.
+3. Generate a transactional email API key.
+4. Configure BREVO_API_KEY in the backend environment.
+5. Configure BREVO_SENDER_EMAIL and BREVO_SENDER_NAME.
+6. Configure PASSWORD_RESET_URL with the frontend password reset page URL.
+
+Email delivery is handled by email_service.py.
+
+The Brevo API key must remain on the backend and must never be included in frontend source code or public configuration.
+
+## Password Recovery
+
+The system provides email-based account recovery.
+
+### Password Recovery Workflow
+
+1. The user selects Forgot Password.
+2. The user submits an email address.
+3. The backend applies password recovery rate limits.
+4. The backend returns a generic response to avoid directly revealing whether an account exists.
+5. For an eligible registered account, the backend generates a secure random reset token.
+6. The token is hashed using SHA-256 before database storage.
+7. Previous unused reset tokens for the account are invalidated.
+8. A password reset link is delivered through Brevo.
+9. The user opens the link and enters a new password.
+10. The backend validates the token and password requirements.
+11. The new password is hashed using Argon2 and stored in the database.
+12. The reset token is marked as used.
+13. Existing authentication sessions are invalidated.
+14. The user is redirected to the login page.
+
+### Password Reset Token Security
+
+- Cryptographically secure random token generation.
+- SHA-256 token hashing.
+- Fifteen-minute expiration period.
+- Single-use token enforcement.
+- Previous token invalidation.
+- Database-backed token validation.
+- Atomic password update and token consumption.
+- Invalid and expired token rejection.
+
+### Password Recovery Rate Limiting
+
+| Operation | Limit |
+|---|---|
+| Password recovery requests per email | 3 requests per 15 minutes |
+| Password recovery requests per IP | 10 requests per 15 minutes |
+| Password reset requests per IP | 10 requests per 15 minutes |
+
+Rate limit records are stored in PostgreSQL.
+
+Rate limit identifiers are protected using HMAC-SHA256.
+
+Expired rate limit records are periodically eligible for cleanup, with cleanup performed during backend startup.
+
+## Authentication and Session Security
+
+The system uses JSON Web Tokens for authenticated API requests.
+
+Access tokens expire after 60 minutes.
+
+Each user account has a token_version value stored in the database.
+
+The current token version is included in newly issued authentication tokens and validated during protected API requests.
+
+When a user changes or resets their password, the token version is incremented. Previously issued tokens with an outdated version are rejected.
+
+After a successful password change or reset, the frontend clears the current authentication session and redirects the user to the login page.
+
 ## User Roles and Permissions
 
 The system supports two user roles.
@@ -380,6 +529,7 @@ The system supports two user roles.
 | Resolve fraud alerts | No | Yes |
 | Manage user roles | No | Yes |
 | Change own password | Yes | Yes |
+| Password recovery | Yes | Yes |
 
 ## Administrator Account Setup
 
@@ -388,7 +538,7 @@ Newly registered accounts receive the standard user role.
 To create the initial administrator account:
 
 1. Register a new account through the application.
-2. Open the PostgreSQL Query Tool for the fraudshield_ai database.
+2. Open the PostgreSQL Query Tool or Neon SQL Editor.
 3. Execute the following SQL statement after replacing the example email with the registered account email.
 
 ```sql
@@ -409,22 +559,24 @@ Sign out and sign in again to access administrator features.
 
 ## API Endpoints
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | / | API status |
-| POST | /auth/register | Register a user |
-| POST | /auth/login | Authenticate a user |
-| GET | /auth/me | Retrieve the authenticated user |
-| POST | /auth/change-password | Change the current password |
-| GET | /dashboard/stats | Retrieve dashboard statistics |
-| POST | /predict | Analyze a financial transaction |
-| GET | /transactions | Retrieve transaction history |
-| GET | /alerts | Retrieve fraud alerts |
-| PATCH | /alerts/{alert_id}/resolve | Resolve a fraud alert |
-| POST | /reports | Generate a report |
-| GET | /reports | Retrieve saved reports |
-| GET | /users | Retrieve users |
-| PATCH | /users/{user_id} | Update a user role |
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | / | API status | Public |
+| POST | /auth/register | Register a user | Public |
+| POST | /auth/login | Authenticate a user | Public |
+| POST | /forgot-password | Request a password reset link | Public |
+| POST | /reset-password | Reset a password | Public |
+| GET | /auth/me | Retrieve the authenticated user | Authenticated |
+| POST | /auth/change-password | Change the current password | Authenticated |
+| GET | /dashboard/stats | Retrieve dashboard statistics | Authenticated |
+| POST | /predict | Analyze a financial transaction | Authenticated |
+| GET | /transactions | Retrieve transaction history | Authenticated |
+| GET | /alerts | Retrieve fraud alerts | Authenticated |
+| PATCH | /alerts/{alert_id}/resolve | Resolve a fraud alert | Administrator |
+| POST | /reports | Generate a report | Authenticated |
+| GET | /reports | Retrieve saved reports | Authenticated |
+| GET | /users | Retrieve users | Administrator |
+| PATCH | /users/{user_id} | Update a user role | Administrator |
 
 Protected endpoints require a valid authentication token.
 
@@ -440,10 +592,26 @@ Administrator endpoints require administrator permissions.
 - Parameterized database queries.
 - Environment-based secret configuration.
 - Restricted CORS configuration.
+- SSL-enabled cloud database connectivity.
 - Invalid and expired token handling.
 - Session verification.
+- Password recovery using secure random tokens.
+- SHA-256 password reset token hashing.
+- HMAC-SHA256 rate limit identifier hashing.
+- Password reset token expiration.
+- Single-use password reset tokens.
+- Previous reset token invalidation.
+- Generic password recovery responses.
+- Database-backed password recovery rate limiting.
+- Session invalidation after password changes.
 - Prevention of administrator self-demotion.
 - Transactional storage of predictions and associated fraud alerts.
+- Git exclusion rules for sensitive configuration files.
+- Git exclusion rules for temporary database test scripts.
+- Frontend security headers configured for Vercel deployment.
+- Referrer policy configured to prevent referrer information disclosure.
+- Frame embedding restrictions.
+- MIME type sniffing protection.
 
 ## Dataset Sample Verification
 
@@ -497,6 +665,87 @@ The backend CORS configuration supports both local development and local preview
 
 The Vite preview server is intended for local build verification, not public production hosting.
 
+## Cloud Deployment
+
+The project is configured for deployment using the following services:
+
+| Service | Purpose |
+|---|---|
+| GitHub | Source code hosting and version control |
+| Render | Backend API and machine learning model hosting |
+| Vercel | Frontend application hosting |
+| Neon | Cloud PostgreSQL database |
+| Brevo | Transactional email delivery |
+
+### Backend Deployment on Render
+
+Configure a Python web service connected to the GitHub repository.
+
+Use the following service configuration:
+
+| Setting | Value |
+|---|---|
+| Root Directory | backend |
+| Runtime | Python |
+| Build Command | pip install -r requirements.txt |
+| Start Command | uvicorn main:app --host 0.0.0.0 --port $PORT |
+
+Configure a Python 3.12 runtime compatible with the project dependencies.
+
+Configure the following backend environment variables:
+
+```env
+DATABASE_URL=your_neon_connection_string
+JWT_SECRET_KEY=your_generated_secret_key
+FRONTEND_URL=https://your-frontend-domain
+BREVO_API_KEY=your_brevo_api_key
+BREVO_SENDER_EMAIL=your_verified_email
+BREVO_SENDER_NAME=FraudShield AI
+PASSWORD_RESET_URL=https://your-frontend-domain/reset-password
+```
+
+Replace the placeholder values with the actual deployment configuration.
+
+The database schema must be initialized before starting the application.
+
+### Frontend Deployment on Vercel
+
+Connect the GitHub repository to Vercel.
+
+Use the following project configuration:
+
+| Setting | Value |
+|---|---|
+| Framework | Vite |
+| Root Directory | frontend |
+| Install Command | npm ci |
+| Build Command | npm run build |
+| Output Directory | dist |
+
+Configure the frontend environment variable:
+
+```env
+VITE_API_URL=https://your-backend-domain
+```
+
+Replace the placeholder with the actual Render backend URL.
+
+The vercel.json file provides single-page application routing and additional security headers.
+
+### Deployment Integration
+
+After configuring both services:
+
+1. Configure VITE_API_URL with the deployed backend URL.
+2. Configure FRONTEND_URL with the deployed frontend origin.
+3. Configure PASSWORD_RESET_URL with the deployed frontend password reset page.
+4. Verify the Neon database connection.
+5. Verify the Brevo email configuration.
+6. Deploy or redeploy the backend and frontend services.
+7. Verify the deployed application using its public HTTPS URL.
+
+Production password reset links must use the deployed frontend URL instead of localhost.
+
 ## System Testing
 
 The project has undergone local functional testing covering:
@@ -504,6 +753,7 @@ The project has undergone local functional testing covering:
 - User registration and authentication.
 - Password validation and password changes.
 - Database connectivity.
+- Cloud PostgreSQL connectivity.
 - Machine learning model integration.
 - Legitimate and fraudulent transaction analysis.
 - Transaction storage.
@@ -514,24 +764,45 @@ The project has undergone local functional testing covering:
 - User-specific data isolation.
 - Session restoration and recovery.
 - Invalid token handling.
+- Brevo email delivery.
+- Password reset token generation and hashing.
+- Password reset token storage.
+- Previous reset token invalidation.
+- Expired token rejection.
+- Invalid token rejection.
+- Successful password reset.
+- Password reset token reuse rejection.
+- Old password rejection after password reset.
+- Authentication using the new password.
+- Database-backed rate limit logic.
+- Frontend password recovery integration.
+- Session invalidation after password changes.
 - Arabic and English interfaces.
 - Light and dark themes.
 - Frontend production build.
 - Compiled frontend and backend integration.
+- Git exclusion verification for sensitive files.
+- Git history verification for the primary environment files.
+- Python dependency consistency verification.
+- Machine learning model file size verification.
 
 ## Troubleshooting
 
 ### Backend Connection Error
 
-Ensure that the backend server is running on port 8000 and that the frontend API URL is configured correctly.
+Ensure that the backend server is running and that the frontend API URL is configured correctly.
 
 ### Database Connection Error
 
-Verify that PostgreSQL is running and that the database name, username, password, and port are correct.
+For Neon, verify DATABASE_URL and the database connection settings.
+
+For local PostgreSQL, verify that PostgreSQL is running and that the database name, username, password, and port are correct.
 
 ### Authentication Error
 
 Verify that the account credentials are correct and that the JWT secret is configured.
+
+If the password has recently changed, sign in again to obtain a valid authentication token.
 
 ### CORS Error
 
@@ -541,19 +812,57 @@ Verify that the frontend origin is included in the backend CORS configuration.
 
 Verify that the model file and metadata are available in the ai_model directory and that the required package versions are installed.
 
+### Password Recovery Email Error
+
+Verify the Brevo API key, verified sender configuration, email address, and service availability.
+
+Check the spam folder if the email is not visible in the inbox.
+
+Password recovery responses do not confirm whether a specific account exists or whether an email was successfully delivered.
+
+### Invalid Password Reset Link
+
+Password reset links expire after 15 minutes and can only be used once.
+
+Request a new password reset link if the previous link has expired, has already been used, or has been invalidated.
+
+If the reset page is refreshed after its token has been removed from the browser URL, reopen the original email link or request a new link.
+
+### Localhost Password Reset Link
+
+Localhost refers to the device opening the link.
+
+During local development, open the password reset link on the device running the frontend development server.
+
+For public deployment, configure PASSWORD_RESET_URL with the deployed frontend HTTPS URL.
+
+### Too Many Requests
+
+Password recovery and password reset requests are subject to rate limiting.
+
+Wait until the applicable rate limit window has expired before submitting another request.
+
 ## Project Limitations
 
 - The model requires the same 30 input features used during training.
 - Prediction results represent model estimates and do not guarantee fraud detection accuracy.
 - Fraud prevention recommendations do not automatically block real banking transactions.
 - The system does not connect directly to live banking infrastructure.
-- The project has been tested in a local development environment.
+- Email delivery depends on the availability and configuration of the external email service.
+- Generic password recovery responses do not fully eliminate potential response timing differences.
+- Production IP-based rate limiting depends on correct trusted proxy configuration.
 - Installation and database restoration on a separate clean machine have not yet been independently verified.
-- Public production deployment requires additional security, infrastructure, and performance validation.
+- Production dependency compatibility and deployed security behavior require final verification.
+- The frontend production build may produce a non-blocking JavaScript bundle size warning.
+- The application is an academic project and has not undergone an independent production security audit.
 
 ## Project Status
 
-The system has completed its planned local implementation, component integration, functional testing, and frontend build verification.
+The system has completed its planned local implementation, component integration, password recovery integration, functional testing, and frontend production build verification.
+
+Cloud database connectivity and transactional email delivery have been verified during local development.
+
+Final deployment verification and production environment testing remain pending.
 
 ## Academic Project
 

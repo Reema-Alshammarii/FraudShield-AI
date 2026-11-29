@@ -1,13 +1,17 @@
+import os
 import re
+import logging
 from contextlib import asynccontextmanager
 from typing import Annotated
-import os
-from fastapi import Depends, FastAPI, HTTPException, status
+from urllib.parse import urlencode
+
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, Field
 from psycopg.errors import UniqueViolation
 
+from email_service import send_email
 from ai_model.predict_helper import predict_transaction
 
 from database import (
@@ -26,23 +30,37 @@ from database import (
     get_risk_distribution,
     get_total_transactions,
     get_user_password_hash,
+    check_password_reset_rate_limit,
+    initialize_password_reset_rate_limits_table,
+    initialize_password_reset_table,
     initialize_reports_table,
+    cleanup_password_reset_rate_limits,
     resolve_alert,
     save_prediction_record,
     update_user_password,
     update_user_role,
+    get_user_by_email,
+    save_password_reset_token,
+    reset_user_password,
 )
 
 from security import (
     create_access_token,
     verify_access_token,
     verify_password,
+    generate_password_reset_token,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     initialize_reports_table()
+    initialize_password_reset_table()
+    initialize_password_reset_rate_limits_table()
+    cleanup_password_reset_rate_limits()
     yield
 
 
@@ -96,10 +114,12 @@ def get_current_user(
     if credentials is None:
         raise unauthorized
 
-    user_id = verify_access_token(credentials.credentials)
+    token_data = verify_access_token(credentials.credentials)
 
-    if user_id is None:
+    if token_data is None:
         raise unauthorized
+
+    user_id, token_version = token_data
 
     connection = get_db_connection()
 
@@ -107,7 +127,7 @@ def get_current_user(
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT user_id, name, email, role
+                SELECT user_id, name, email, role, token_version
                 FROM users
                 WHERE user_id = %s
                 """,
@@ -119,7 +139,7 @@ def get_current_user(
     finally:
         connection.close()
 
-    if user is None:
+    if user is None or user[4] != token_version:
         raise unauthorized
 
     return {
@@ -149,12 +169,22 @@ CurrentUser = Annotated[dict, Depends(get_current_user)]
 AdminUser = Annotated[dict, Depends(require_admin)]
 
 
+# ==================================================
+# System
+# ==================================================
+
+
 @app.get("/", tags=["System"])
 def home():
     return {
         "message": "FraudShield AI API is running",
         "status": "success",
     }
+
+
+# ==================================================
+# User Registration
+# ==================================================
 
 
 class UserRegister(BaseModel):
@@ -200,7 +230,10 @@ def register_user(user: UserRegister):
         "role": new_user[3],
     }
 
-    token = create_access_token(new_user[0])
+    token = create_access_token(
+        new_user[0],
+        new_user[4],
+    )
 
     return {
         "message": "User registered successfully",
@@ -208,6 +241,11 @@ def register_user(user: UserRegister):
         "token_type": "bearer",
         "user": user_data,
     }
+
+
+# ==================================================
+# User Login
+# ==================================================
 
 
 class UserLogin(BaseModel):
@@ -237,7 +275,8 @@ def login_user(user: UserLogin):
         )
 
     token = create_access_token(
-        authenticated_user["user_id"]
+        authenticated_user["user_id"],
+        authenticated_user["token_version"],
     )
 
     return {
@@ -253,12 +292,22 @@ def login_user(user: UserLogin):
     }
 
 
+# ==================================================
+# Current User
+# ==================================================
+
+
 @app.get(
     "/auth/me",
     tags=["Authentication"],
 )
 def read_current_user(current_user: CurrentUser):
     return current_user
+
+
+# ==================================================
+# Change Password
+# ==================================================
 
 
 class ChangePasswordInput(BaseModel):
@@ -341,17 +390,23 @@ def change_password(
     updated = update_user_password(
         current_user["id"],
         data.new_password,
+        stored_hash,
     )
 
     if not updated:
         raise HTTPException(
-            status_code=404,
-            detail="User not found",
+            status_code=409,
+            detail="Password has changed. Please sign in again.",
         )
 
     return {
-        "message": "Password changed successfully"
+        "message": "Password changed successfully",
     }
+
+
+# ==================================================
+# AI Fraud Detection
+# ==================================================
 
 
 class FraudPredictionInput(BaseModel):
@@ -421,6 +476,12 @@ def predict_fraud(
         "result_id": saved_record["result_id"],
     }
 
+
+# ==================================================
+# Dashboard
+# ==================================================
+
+
 @app.get(
     "/dashboard/stats",
     tags=["Dashboard"],
@@ -439,6 +500,11 @@ def get_dashboard_stats(current_user: CurrentUser):
     }
 
 
+# ==================================================
+# Transactions
+# ==================================================
+
+
 @app.get(
     "/transactions",
     tags=["Transactions"],
@@ -450,6 +516,11 @@ def list_transactions(current_user: CurrentUser):
     )
 
 
+# ==================================================
+# Fraud Alerts
+# ==================================================
+
+
 @app.get(
     "/alerts",
     tags=["Alerts"],
@@ -459,6 +530,7 @@ def list_alerts(current_user: CurrentUser):
         user_id=current_user["id"],
         is_admin=current_user["role"] == "admin",
     )
+
 
 @app.patch(
     "/alerts/{alert_id}/resolve",
@@ -483,6 +555,11 @@ def resolve_fraud_alert(
     }
 
 
+# ==================================================
+# Reports
+# ==================================================
+
+
 class CreateReportInput(BaseModel):
     days: int = Field(ge=1, le=365)
 
@@ -498,10 +575,10 @@ def generate_report(
 ):
     try:
         return create_report(
-    days=data.days,
-    user_id=current_user["id"],
-    is_admin=current_user["role"] == "admin",
-)
+            days=data.days,
+            user_id=current_user["id"],
+            is_admin=current_user["role"] == "admin",
+        )
 
     except ValueError as error:
         raise HTTPException(
@@ -521,6 +598,11 @@ def list_reports(current_user: CurrentUser):
     )
 
 
+# ==================================================
+# User Management
+# ==================================================
+
+
 @app.get(
     "/users",
     tags=["Users"],
@@ -538,8 +620,10 @@ def list_users(current_user: AdminUser):
         for user in users
     ]
 
+
 class UpdateUserRoleInput(BaseModel):
     role: str
+
 
 @app.patch(
     "/users/{user_id}",
@@ -570,3 +654,196 @@ def change_user_role(
         )
 
     return updated_user
+
+
+# ==================================================
+# Password Recovery Models
+# ==================================================
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=43, max_length=43)
+    new_password: str = Field(min_length=8, max_length=15)
+    confirm_password: str = Field(min_length=8, max_length=15)
+
+
+# ==================================================
+# Forgot Password
+# ==================================================
+
+
+@app.post(
+    "/forgot-password",
+    tags=["Authentication"],
+)
+def forgot_password(
+    request: ForgotPasswordRequest,
+    http_request: Request,
+):
+    response = {
+        "message": (
+            "If an account exists with this email, "
+            "a password reset link will be sent."
+        )
+    }
+
+    reset_url = os.getenv("PASSWORD_RESET_URL")
+
+    if not reset_url:
+        raise HTTPException(
+            status_code=503,
+            detail="Password reset service unavailable",
+        )
+
+    email = str(request.email).strip().lower()
+
+    client_ip = (
+        http_request.client.host
+        if http_request.client
+        else "unknown"
+    )
+
+    if not check_password_reset_rate_limit(
+        "forgot_ip",
+        client_ip,
+        10,
+    ):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many requests. Please try again later.",
+            headers={"Retry-After": "900"},
+        )
+
+    if not check_password_reset_rate_limit(
+        "forgot_email",
+        email,
+        3,
+    ):
+        return response
+
+    user = get_user_by_email(email)
+
+    if user is None:
+        return response
+
+    token = generate_password_reset_token()
+
+    save_password_reset_token(
+        user[0],
+        token,
+    )
+
+    reset_link = (
+        f"{reset_url}?{urlencode({'token': token})}"
+    )
+
+    subject = "FraudShield AI - Password Reset"
+
+    html_content = f"""
+    <h2>FraudShield AI</h2>
+
+    <p>We received a request to reset your password.</p>
+
+    <p>Click the link below to reset your password:</p>
+
+    <p>
+        <a href="{reset_link}">Reset Password</a>
+    </p>
+
+    <p>This link expires in 15 minutes.</p>
+
+    <p>
+        If you did not request a password reset,
+        please ignore this email.
+    </p>
+
+    <p>FraudShield AI Team</p>
+    """
+
+    try:
+        send_email(
+            email,
+            subject,
+            html_content,
+        )
+
+    except Exception as error:
+        logger.error(
+            "Password reset email delivery failed: %s",
+            type(error).__name__,
+        )
+
+    return response
+
+
+# ==================================================
+# Reset Password
+# ==================================================
+
+
+@app.post(
+    "/reset-password",
+    tags=["Authentication"],
+)
+def reset_password(
+    request: ResetPasswordRequest,
+    http_request: Request,
+):
+    client_ip = (
+        http_request.client.host
+        if http_request.client
+        else "unknown"
+    )
+
+    if not check_password_reset_rate_limit(
+        "reset_ip",
+        client_ip,
+        10,
+    ):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many requests. Please try again later.",
+            headers={"Retry-After": "900"},
+        )
+
+    if request.new_password != request.confirm_password:
+        raise HTTPException(
+            status_code=400,
+            detail="Passwords do not match",
+        )
+
+    password = request.new_password
+
+    if not (
+        re.search(r"[A-Z]", password)
+        and re.search(r"[a-z]", password)
+        and re.search(r"[0-9]", password)
+        and re.search(r"[^A-Za-z0-9\s]", password)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Password must contain an uppercase letter, "
+                "a lowercase letter, a number, "
+                "and a special character"
+            ),
+        )
+
+    success = reset_user_password(
+        request.token,
+        password,
+    )
+
+    if not success:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or expired password reset token",
+        )
+
+    return {
+        "message": "Password reset successfully",
+    }

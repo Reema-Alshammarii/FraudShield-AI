@@ -229,7 +229,42 @@ ALTER TABLE ONLY public.transactions
     ADD CONSTRAINT transactions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(user_id);
 
 
+CREATE TABLE IF NOT EXISTS public.password_reset_tokens (
+    reset_id BIGSERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL
+        REFERENCES public.users(user_id)
+        ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ,
+    CHECK (expires_at > created_at)
+);
 
+CREATE INDEX IF NOT EXISTS idx_password_reset_user_id
+ON public.password_reset_tokens(user_id);
+
+
+CREATE TABLE IF NOT EXISTS public.password_reset_rate_limits (
+    scope VARCHAR(30) NOT NULL,
+    identifier_hash TEXT NOT NULL,
+    request_count INTEGER NOT NULL DEFAULT 1,
+    window_started_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (scope, identifier_hash),
+    CHECK (request_count > 0),
+    CHECK (
+        scope IN (
+            'forgot_email',
+            'forgot_ip',
+            'reset_ip'
+        )
+    )
+);
+
+CREATE INDEX IF NOT EXISTS idx_reset_rate_limits_window
+ON public.password_reset_rate_limits(window_started_at);
 
 \unrestrict grZVmpdoYJGZViXz5AcdQqvsRSkZvi0AtTmoOSbGGK7O6cbg7X9oNEiR8wB9ORB
 

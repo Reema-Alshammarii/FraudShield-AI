@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Eye,
   EyeOff,
@@ -22,6 +23,7 @@ export default function Login() {
     email: '',
     password: ''
   })
+
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState({})
@@ -58,24 +60,24 @@ export default function Login() {
     }
 
     if (!f.password) {
-  v.password = ar
-    ? 'يرجى إدخال كلمة المرور.'
-    : 'Enter your password.'
-} else if (
-  mode === 'register' &&
-  (
-    f.password.length < 8 ||
-    f.password.length > 15 ||
-    !/[A-Z]/.test(f.password) ||
-    !/[a-z]/.test(f.password) ||
-    !/[0-9]/.test(f.password) ||
-    !/[^A-Za-z0-9\s]/.test(f.password)
-  )
-) {
-  v.password = ar
-    ? 'يجب أن تتكون كلمة المرور من 8 إلى 15 حرفًا، وتشمل حرفًا إنجليزيًا كبيرًا وحرفًا صغيرًا ورقمًا ورمزًا خاصًا.'
-    : 'Password must contain 8–15 characters, including uppercase, lowercase, a number, and a special character.'
-}
+      v.password = ar
+        ? 'يرجى إدخال كلمة المرور.'
+        : 'Enter your password.'
+    } else if (
+      mode === 'register' &&
+      (
+        f.password.length < 8 ||
+        f.password.length > 15 ||
+        !/[A-Z]/.test(f.password) ||
+        !/[a-z]/.test(f.password) ||
+        !/[0-9]/.test(f.password) ||
+        !/[^A-Za-z0-9\s]/.test(f.password)
+      )
+    ) {
+      v.password = ar
+        ? 'يجب أن تتكون كلمة المرور من 8 إلى 15 حرفًا، وتشمل حرفًا إنجليزيًا كبيرًا وحرفًا صغيرًا ورقمًا ورمزًا خاصًا.'
+        : 'Password must contain 8–15 characters, including uppercase, lowercase, a number, and a special character.'
+    }
 
     setErr(v)
 
@@ -141,6 +143,7 @@ export default function Login() {
               <div className="fs-security-grid" />
 
               <div className="fs-security-ring fs-security-ring-outer" />
+
               <div className="fs-security-ring fs-security-ring-inner" />
 
               <div className="fs-security-core">
@@ -293,6 +296,17 @@ export default function Login() {
                 <em className="err">{err.password}</em>
               )}
             </label>
+
+            {mode === 'login' && (
+              <div style={{ textAlign: 'end' }}>
+                <Link
+                  to="/forgot-password"
+                  className="link"
+                >
+                  {t('Forgot password?')}
+                </Link>
+              </div>
+            )}
 
             <button
               className="btn fs-submit"
