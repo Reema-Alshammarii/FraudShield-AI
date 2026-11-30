@@ -905,6 +905,68 @@ The application remains an academic project and has not undergone an independent
 
 ## Academic Project
 
-FraudShield AI was developed as a graduation project under the title:
+FraudShield AI was developed as a collaborative university graduation project under the title:
 
-Financial Fraud Detection Using Machine Learning.
+**Intelligent Financial Fraud Detection System**
+
+The project aims to detect potentially fraudulent financial transactions through an integrated web-based system that combines machine learning, backend services, database management, and an interactive user interface.
+
+The system was developed through teamwork, with responsibilities distributed among team members across backend development, frontend development, and machine learning.
+
+## My Role & Contributions
+
+**Backend Developer | Full-Stack Integration & Cloud Deployment**
+
+As a member of the graduation project team, I was fully responsible for backend development and additionally contributed to frontend development, visual redesign, system integration, security implementation, testing, and cloud deployment.
+
+### Backend Development & Database
+
+- Complete backend development using Python and FastAPI.
+- PostgreSQL database design, implementation, integration, and management.
+- RESTful API development and integration.
+- Transaction processing, prediction storage, dashboard statistics, fraud alerts, and report management.
+
+### Authentication & Security
+
+- User authentication, authorization, and role-based access control.
+- Password hashing, JWT authentication, session management, and rate limiting.
+- Secure password recovery and password change functionality.
+- Password reset token generation, expiration, validation, and single-use enforcement.
+- Transactional email integration using Brevo.
+
+### Machine Learning Integration
+
+- Integration of the trained Random Forest model provided by the machine learning team.
+- Development of prediction API endpoints.
+- Integration of fraud prediction results and risk scores with the database and frontend.
+- Functional testing and deployment of the trained model.
+
+### Frontend Development & Visual Redesign
+
+- Design and development of the public landing page.
+- Visual redesign of the existing login page and internal application interfaces originally developed by the frontend team.
+- Redesign of the website's visual identity, color palette, and overall interface styling to establish a consistent visual experience.
+- Design and development of the password recovery and password reset interfaces.
+- Arabic and English language support and light and dark theme compatibility for the newly developed interfaces.
+- Frontend responsiveness improvements and backend API integration.
+- Frontend authentication and session management integration.
+
+### Full-Stack Integration & Cloud Deployment
+
+- Integration of frontend, backend, database, and machine learning components.
+- Backend and machine learning model deployment using Render.
+- Frontend deployment using Vercel.
+- Cloud PostgreSQL database configuration using Neon.
+- Transactional email service configuration using Brevo.
+- Environment configuration and deployment troubleshooting.
+
+### Testing & Technical Documentation
+
+- System testing, debugging, and troubleshooting.
+- Local and deployed application functional testing.
+- Production build and deployment verification.
+- GitHub repository management and project organization.
+- Technical documentation and README preparation.
+
+These contributions represent my individual work within the collaborative graduation project. The original frontend implementation and machine learning model development were completed by the respective team members, while my contributions focused on complete backend development, additional frontend development, visual redesign, system integration, security, and cloud deployment.
+
