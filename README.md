@@ -640,7 +640,7 @@ These steps are optional because the generated data.json file is already include
 
 Both dataset utility scripts are organized in the frontend/scripts directory. The original creditcard.csv file must be placed in the frontend directory when regenerating or verifying samples.
 
-Both scripts passed Python syntax verification after relocation. Full dataset sample verification was not repeated because the original dataset was unavailable in the current local project directory.
+Both scripts passed Python syntax verification after relocation. All 10 transaction samples were successfully verified against the original dataset.
 
 ## Production Build
 
@@ -881,7 +881,6 @@ Wait until the applicable rate limit window has expired before submitting anothe
 - Production IP-based rate limiting depends on correct trusted proxy configuration.
 - Installation and database restoration on a separate clean machine have not yet been independently verified.
 - The deployed application has passed functional testing, but comprehensive production security and dependency auditing remain outside the verified scope.
-- Full dataset sample verification was not repeated after relocating the dataset utility scripts because the original dataset was unavailable locally.
 - Free-tier cloud hosting is subject to provider usage limits and service policies.
 - The Render backend may experience an initial response delay after periods of inactivity.
 - The frontend production build may produce a non-blocking JavaScript bundle size warning.
