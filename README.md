@@ -138,8 +138,9 @@ FraudShield-AI/
 │   ├── index.html
 │   ├── package.json
 │   ├── package-lock.json
-│   ├── prepare_data.py
-│   ├── verify_samples.py
+│   ├── scripts/
+│   │   ├── prepare_data.py
+│   │   └── verify_samples.py
 │   ├── vercel.json
 │   └── vite.config.js
 ├── .gitattributes
@@ -626,16 +627,20 @@ To regenerate the samples, activate the backend Python virtual environment from 
 Generate the dataset samples:
 
 ```powershell
-python prepare_data.py
+python scripts/prepare_data.py
 ```
 
 Verify the samples against the original dataset:
 
 ```powershell
-python verify_samples.py
+python scripts/verify_samples.py
 ```
 
 These steps are optional because the generated data.json file is already included.
+
+Both dataset utility scripts are organized in the frontend/scripts directory. The original creditcard.csv file must be placed in the frontend directory when regenerating or verifying samples.
+
+Both scripts passed Python syntax verification after relocation. Full dataset sample verification was not repeated because the original dataset was unavailable in the current local project directory.
 
 ## Production Build
 
@@ -786,6 +791,29 @@ The project has undergone local functional testing covering:
 - Python dependency consistency verification.
 - Machine learning model file size verification.
 
+### Deployed Application Testing
+
+The deployed application was functionally tested through its public HTTPS URL.
+
+The following production functional tests were reported as successful:
+
+- User registration and authentication.
+- Dashboard statistics and visualization.
+- Machine learning-based transaction analysis.
+- Transaction history and fraud alerts.
+- Report generation and export.
+- Administrator user management.
+- Password changes.
+- Email-based password recovery.
+- Password reset token reuse rejection.
+- Arabic and English language switching.
+- Light and dark theme switching.
+- Mobile responsiveness.
+
+The backend and frontend deployments were completed successfully on Render and Vercel, respectively.
+
+These functional testing results do not constitute an independent production security audit.
+
 ## Troubleshooting
 
 ### Backend Connection Error
@@ -852,17 +880,28 @@ Wait until the applicable rate limit window has expired before submitting anothe
 - Generic password recovery responses do not fully eliminate potential response timing differences.
 - Production IP-based rate limiting depends on correct trusted proxy configuration.
 - Installation and database restoration on a separate clean machine have not yet been independently verified.
-- Production dependency compatibility and deployed security behavior require final verification.
+- The deployed application has passed functional testing, but comprehensive production security and dependency auditing remain outside the verified scope.
+- Full dataset sample verification was not repeated after relocating the dataset utility scripts because the original dataset was unavailable locally.
+- Free-tier cloud hosting is subject to provider usage limits and service policies.
+- The Render backend may experience an initial response delay after periods of inactivity.
 - The frontend production build may produce a non-blocking JavaScript bundle size warning.
 - The application is an academic project and has not undergone an independent production security audit.
 
 ## Project Status
 
-The system has completed its planned local implementation, component integration, password recovery integration, functional testing, and frontend production build verification.
+The system has completed its planned implementation, component integration, machine learning integration, password recovery integration, local functional testing, and frontend production build verification.
 
-Cloud database connectivity and transactional email delivery have been verified during local development.
+The application has been successfully deployed to the cloud using Render for the backend and machine learning model, Vercel for the frontend, Neon for the PostgreSQL database, and Brevo for transactional email delivery.
 
-Final deployment verification and production environment testing remain pending.
+Cloud database connectivity and transactional email delivery have been verified.
+
+The deployed application is publicly accessible through its HTTPS frontend URL and operates independently of local development servers.
+
+Production functional testing has been completed successfully based on the reported test results.
+
+The project has completed its planned implementation and deployment scope and is ready for academic documentation, presentation, and evaluation.
+
+The application remains an academic project and has not undergone an independent production security audit.
 
 ## Academic Project
 
