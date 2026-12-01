@@ -129,7 +129,8 @@ CREATE TABLE public.users (
     name character varying(100) NOT NULL,
     email character varying(150) NOT NULL,
     password_hash text NOT NULL,
-    role character varying(30) NOT NULL
+    role character varying(30) NOT NULL,
+    token_version integer DEFAULT 0 NOT NULL
 );
 
 
