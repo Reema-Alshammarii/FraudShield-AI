@@ -2,7 +2,7 @@
 
 **Intelligent Financial Fraud Detection System — Graduation Project II**
 
-University of Hail · College of Computer Science and Engineering · Department of Computer Science
+University of Hail · College of Computer Science and Engineering 
 
 ## Project Overview
 
