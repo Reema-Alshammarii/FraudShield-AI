@@ -1,0 +1,68 @@
+{
+  "project": "Financial Fraud Detection Using Machine Learning",
+  "best_model": "Random Forest",
+  "feature_order": [
+    "Time",
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6",
+    "V7",
+    "V8",
+    "V9",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+    "V14",
+    "V15",
+    "V16",
+    "V17",
+    "V18",
+    "V19",
+    "V20",
+    "V21",
+    "V22",
+    "V23",
+    "V24",
+    "V25",
+    "V26",
+    "V27",
+    "V28",
+    "Amount"
+  ],
+  "target_column": "Class",
+  "target_values": {
+    "0": "Legitimate",
+    "1": "Fraudulent"
+  },
+  "input_type": "numeric",
+  "input_feature_count": 30,
+  "training_split": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "stratified": true
+  },
+  "imbalance_handling": {
+    "random_under_sampler": {
+      "sampling_strategy": 0.5,
+      "random_state": 42
+    },
+    "smote": {
+      "sampling_strategy": 1.0,
+      "random_state": 42
+    }
+  },
+  "important_note": "SMOTE and undersampling are training-only. They are NOT applied to a single transaction during inference.",
+  "inference_preprocessing": "The saved model contains its inference-time preprocessing. For the selected Random Forest, no scaler is required; the backend only creates a DataFrame and preserves the exact feature order.",
+  "versions": {
+    "python": "3.12+ recommended",
+    "pandas": "2.2.3",
+    "numpy": "2.3.5",
+    "scikit_learn": "1.8.0",
+    "imbalanced_learn": "0.14.1",
+    "joblib": "1.5.3"
+  }
+}
